@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./login/actions";
 
@@ -17,6 +18,9 @@ export default function Home() {
 }
 
 async function Welcome() {
+  // Esta parte depende de quién entró, así que se arma en cada visita
+  // (Supabase consulta la hora para validar la sesión).
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
