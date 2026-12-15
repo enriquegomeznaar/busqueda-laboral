@@ -50,7 +50,7 @@ Cómo se prueba cada uno está al lado.
 3. Un usuario no ve los datos de otro. → *Con la cuenta A cargo un aviso; con la cuenta B no aparece, ni en la lista ni pidiéndoselo al agente.*
 
 **Flujo principal**
-4. Puedo guardar y editar mi perfil; al guardar vuelvo al inicio y me avisa que se guardó. → *Lo edito, guardo, veo el aviso en el inicio y el cambio aparece al volver al perfil.*
+4. Puedo guardar y editar mi perfil; al guardar vuelvo al inicio y me avisa que se guardó. Si salgo sin guardar, lo que cambié se descarta. → *Lo edito, guardo, veo el aviso en el inicio y el cambio aparece al volver al perfil. Cambio un campo, salgo sin guardar, vuelvo y veo lo guardado.*
 5. Puedo cargar un aviso pegando link y texto, y aparece en mi lista. → *Cargo 3 avisos reales y los veo.*
 6. Un aviso sin empresa o sin texto no se guarda y me dice qué falta. → *Intento guardarlo vacío.*
 7. Puedo cambiar el estado de un aviso y se ve en la lista. → *Paso uno a "Postulado".*
