@@ -7,7 +7,7 @@ Cuando buscás trabajo juntás avisos de muchos lados y es difícil saber a cuá
 Una persona que busca trabajo y quiere ordenar su búsqueda. Cada usuario ve solo sus propios datos.
 
 ## Flujo principal
-1. **Perfil:** pego el texto de mi CV y mis preferencias (rol buscado, sueldo, modalidad, ubicación) y lo guardo.
+1. **Perfil:** pego el texto de mi CV y mis preferencias (rol buscado, sueldo, modalidad, ubicación) y lo guardo. Al guardar vuelvo al inicio con el aviso "se guardó tu perfil".
 2. **Cargar aviso:** pego el link y el texto del aviso. La app detecta o me deja completar empresa y puesto.
 3. **Lista de avisos:** veo todos mis avisos con su estado y su puntaje, ordenados del más al menos conveniente.
 4. **Detalle de un aviso:** veo el texto completo, el puntaje con su motivo, y cambio el estado (Guardado → Postulado → Entrevista → Oferta, o Descartado / Rechazado).
@@ -36,8 +36,10 @@ Reglas del agente:
 ## Fuera de alcance (no se hace en estas 2 semanas)
 - Postularse automáticamente en sitios de empleo.
 - Leer avisos directamente desde LinkedIn u otros sitios a partir del link.
-- Subir el CV en PDF.
 - Enviar mails reales a empresas.
+
+## Mejoras planificadas
+- **Subir el CV en PDF (día 6):** subo el PDF, Claude lo lee y completa el texto del CV; yo lo reviso y corrijo antes de guardar. Pedido después de probar el perfil el día 2.
 
 ## Criterios de "terminado" (cada uno pasa o no pasa)
 Cómo se prueba cada uno está al lado.
@@ -48,7 +50,7 @@ Cómo se prueba cada uno está al lado.
 3. Un usuario no ve los datos de otro. → *Con la cuenta A cargo un aviso; con la cuenta B no aparece, ni en la lista ni pidiéndoselo al agente.*
 
 **Flujo principal**
-4. Puedo guardar y editar mi perfil. → *Lo edito y el cambio aparece al recargar.*
+4. Puedo guardar y editar mi perfil; al guardar vuelvo al inicio y me avisa que se guardó. → *Lo edito, guardo, veo el aviso en el inicio y el cambio aparece al volver al perfil.*
 5. Puedo cargar un aviso pegando link y texto, y aparece en mi lista. → *Cargo 3 avisos reales y los veo.*
 6. Un aviso sin empresa o sin texto no se guarda y me dice qué falta. → *Intento guardarlo vacío.*
 7. Puedo cambiar el estado de un aviso y se ve en la lista. → *Paso uno a "Postulado".*
