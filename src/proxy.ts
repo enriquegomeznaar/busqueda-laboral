@@ -35,8 +35,11 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const isLoggedIn = Boolean(data?.claims);
-  const isPublic = PUBLIC_PATHS.some((p) =>
-    request.nextUrl.pathname.startsWith(p),
+  // Pública solo si es exactamente esa ruta o algo debajo de ella
+  // ("/auth/confirm" sí, "/authorizations" no).
+  const path = request.nextUrl.pathname;
+  const isPublic = PUBLIC_PATHS.some(
+    (p) => path === p || path.startsWith(`${p}/`),
   );
 
   if (!isLoggedIn && !isPublic) {

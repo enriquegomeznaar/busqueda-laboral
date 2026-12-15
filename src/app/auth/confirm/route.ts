@@ -23,5 +23,11 @@ export async function GET(request: NextRequest) {
     ok = !error;
   }
 
-  return NextResponse.redirect(new URL(ok ? "/" : "/login", origin));
+  if (ok) return NextResponse.redirect(new URL("/", origin));
+
+  // Si el link traía "code" pero no se pudo abrir la sesión, casi siempre es
+  // porque el mail se abrió en otro dispositivo o navegador. El mail igual
+  // quedó confirmado: le avisamos que entre con su contraseña.
+  const aviso = code ? "confirmado" : "link-invalido";
+  return NextResponse.redirect(new URL(`/login?aviso=${aviso}`, origin));
 }
