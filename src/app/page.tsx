@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -33,6 +34,12 @@ async function Welcome() {
       <p className="text-sm text-zinc-500">
         Acá van a aparecer tus avisos y el agente que te ayuda a priorizarlos.
       </p>
+      <Link
+        href="/perfil"
+        className="rounded-md bg-zinc-900 px-3 py-2 text-center text-white dark:bg-zinc-100 dark:text-zinc-900"
+      >
+        Mi perfil (CV y preferencias)
+      </Link>
       <form action={signOut}>
         <button
           type="submit"
