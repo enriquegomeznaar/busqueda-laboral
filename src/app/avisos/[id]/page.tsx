@@ -168,12 +168,14 @@ async function JobDetail({
         </section>
       )}
 
-      <details className="rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
-        <summary className="cursor-pointer font-semibold">
-          Editar datos del aviso
-        </summary>
-        <div className="mt-4">
-          <FreshOnReturn key={formKey}>
+      {/* Todo el panel se arma de cero al guardar y al volver a la página,
+          así queda cerrado y se ve el aviso normal. */}
+      <FreshOnReturn key={formKey}>
+        <details className="rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
+          <summary className="cursor-pointer font-semibold">
+            Editar datos del aviso
+          </summary>
+          <div className="mt-4">
             <JobForm
               action={updateJob.bind(null, job.id)}
               initial={{
@@ -184,9 +186,9 @@ async function JobDetail({
               }}
               submitLabel="Guardar cambios"
             />
-          </FreshOnReturn>
-        </div>
-      </details>
+          </div>
+        </details>
+      </FreshOnReturn>
 
       <section className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <FreshOnReturn key={formKey}>
