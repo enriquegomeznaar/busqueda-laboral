@@ -10,7 +10,7 @@ Una persona que busca trabajo y quiere ordenar su búsqueda. Cada usuario ve sol
 1. **Perfil:** pego el texto de mi CV y mis preferencias (rol buscado, sueldo, modalidad, ubicación) y lo guardo. Al guardar vuelvo al inicio con el aviso "se guardó tu perfil".
 2. **Cargar aviso:** pego el link y el texto del aviso. La app detecta o me deja completar empresa y puesto.
 3. **Lista de avisos:** veo todos mis avisos con su estado y su puntaje, ordenados del más al menos conveniente.
-4. **Detalle de un aviso:** veo el texto completo, el puntaje con su motivo, y cambio el estado (Guardado → Postulado → Entrevista → Oferta, o Descartado / Rechazado).
+4. **Detalle de un aviso:** veo el texto completo, el puntaje con su motivo, y cambio el estado (Guardado → Postulado → Entrevista → Oferta, o Descartado / Rechazado). También puedo corregir empresa, puesto, link y texto, o borrar el aviso (pregunta antes de borrar).
 5. **Agente:** le escribo pedidos en lenguaje natural, por ejemplo:
    - "¿Cuál de mis avisos me conviene más y por qué?"
    - "Puntuá los avisos que todavía no tienen puntaje."
@@ -53,7 +53,7 @@ Cómo se prueba cada uno está al lado.
 4. Puedo guardar y editar mi perfil; al guardar vuelvo al inicio y me avisa que se guardó. Si salgo sin guardar, lo que cambié se descarta. → *Lo edito, guardo, veo el aviso en el inicio y el cambio aparece al volver al perfil. Cambio un campo, salgo sin guardar, vuelvo y veo lo guardado.*
 5. Puedo cargar un aviso pegando link y texto, y aparece en mi lista. → *Cargo 3 avisos reales y los veo.*
 6. Un aviso sin empresa o sin texto no se guarda y me dice qué falta. → *Intento guardarlo vacío.*
-7. Puedo cambiar el estado de un aviso y se ve en la lista. → *Paso uno a "Postulado".*
+7. Puedo cambiar el estado de un aviso y se ve en la lista; puedo editar sus datos y borrarlo (pide confirmación). → *Paso uno a "Postulado", corrijo el puesto de otro y borro uno de prueba.*
 8. La lista se ordena por puntaje, de mayor a menor; los avisos sin puntaje van al final. → *Con avisos puntuados y sin puntuar.*
 
 **Agente**

@@ -9,13 +9,6 @@ import {
   type SaveState,
 } from "./profile-fields";
 
-// Cuando salís del perfil sin guardar, Next.js deja la página "dormida" con lo
-// que escribiste. Al ocultarse, el formulario vuelve a lo guardado, así al
-// volver ves siempre lo que de verdad está guardado.
-function resetOnHide(form: HTMLFormElement | null) {
-  return () => form?.reset();
-}
-
 const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -30,7 +23,6 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
 
   return (
     <form
-      ref={resetOnHide}
       action={formAction}
       onSubmit={() => setEditedSinceSubmit(false)}
       onChange={() => setEditedSinceSubmit(true)}

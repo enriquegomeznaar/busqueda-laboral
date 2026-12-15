@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { FreshOnReturn } from "@/lib/fresh-on-return";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
 import { EMPTY_PROFILE, type ProfileValues } from "./profile-fields";
@@ -59,9 +60,8 @@ async function ProfileLoader() {
   // La key hace que el formulario se arme de cero si cambia el usuario o
   // si el perfil se guardó de nuevo, así nunca muestra datos viejos o ajenos.
   return (
-    <ProfileForm
-      key={`${auth.user.id}:${updatedAt ?? "nuevo"}`}
-      initial={initial}
-    />
+    <FreshOnReturn key={`${auth.user.id}:${updatedAt ?? "nuevo"}`}>
+      <ProfileForm initial={initial} />
+    </FreshOnReturn>
   );
 }
