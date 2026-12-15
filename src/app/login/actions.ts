@@ -55,12 +55,6 @@ export async function authenticate(
   redirect("/");
 }
 
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
-
 function traducir(message: string) {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "Mail o contraseña incorrectos.";

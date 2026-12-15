@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "./login/actions";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -53,7 +52,9 @@ async function Welcome({
       >
         Mi perfil (CV y preferencias)
       </Link>
-      <form action={signOut}>
+      {/* Formulario común (no acción de Next.js): recarga la página entera al
+          salir y así no quedan datos de este usuario en memoria. */}
+      <form method="post" action="/auth/signout">
         <button
           type="submit"
           className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700"

@@ -38,7 +38,9 @@ async function ProfileLoader() {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("cv_text, desired_role, salary_expectation, work_mode, location")
+    .select(
+      "cv_text, desired_role, salary_expectation, work_mode, location, updated_at",
+    )
     .eq("user_id", auth.user.id)
     .maybeSingle();
 
@@ -51,6 +53,15 @@ async function ProfileLoader() {
     );
   }
 
-  const initial: ProfileValues = { ...EMPTY_PROFILE, ...(data ?? {}) };
-  return <ProfileForm initial={initial} />;
+  const { updated_at: updatedAt, ...saved } = data ?? {};
+  const initial: ProfileValues = { ...EMPTY_PROFILE, ...saved };
+  // Next.js deja las páginas visitadas "dormidas" con lo que tenían escrito.
+  // La key hace que el formulario se arme de cero si cambia el usuario o
+  // si el perfil se guardó de nuevo, así nunca muestra datos viejos o ajenos.
+  return (
+    <ProfileForm
+      key={`${auth.user.id}:${updatedAt ?? "nuevo"}`}
+      initial={initial}
+    />
+  );
 }
