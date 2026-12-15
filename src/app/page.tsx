@@ -5,29 +5,42 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./login/actions";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md">
         <h1 className="mb-4 text-2xl font-semibold">Búsqueda laboral</h1>
         <Suspense fallback={<p className="text-zinc-500">Cargando…</p>}>
-          <Welcome />
+          <Welcome searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function Welcome() {
+async function Welcome({
+  searchParams,
+}: {
+  searchParams: PageProps<"/">["searchParams"];
+}) {
   // Esta parte depende de quién entró, así que se arma en cada visita
   // (Supabase consulta la hora para validar la sesión).
   await connection();
+  const { guardado } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
 
   return (
     <div className="flex flex-col gap-4">
+      {guardado === "perfil" && (
+        <p
+          role="status"
+          className="rounded-md border border-green-700 px-3 py-2 text-sm text-green-700"
+        >
+          Listo, se guardó tu perfil.
+        </p>
+      )}
       <p>
         Hola, <strong>{data.user.email}</strong>. Iniciaste sesión.
       </p>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   LIMITS,
@@ -66,5 +67,6 @@ export async function saveProfile(
   }
 
   revalidatePath("/perfil");
-  return { status: "saved", message: "Listo, se guardó tu perfil.", values };
+  // Después de guardar se vuelve al inicio, que muestra el aviso.
+  redirect("/?guardado=perfil");
 }

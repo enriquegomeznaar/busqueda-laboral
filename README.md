@@ -17,7 +17,7 @@ Web app para seguir una búsqueda laboral propia. Vas a poder cargar avisos de t
    npm install
    ```
 2. Copiá `.env.example` como `.env.local` y completalo con la URL y la *publishable key* de tu proyecto de Supabase.
-3. Creá las tablas en Supabase: en *SQL Editor*, pegá y corré cada archivo de `supabase/migrations/` (en orden). Hoy hay uno solo: el que crea la tabla `profiles` (CV y preferencias). Se corre una vez por proyecto, y sirve tanto para local como para Vercel.
+3. Creá las tablas en Supabase: en *SQL Editor*, pegá y corré cada archivo de `supabase/migrations/` (en orden): crean las tablas de perfil y avisos, protegidas para que cada usuario vea solo lo suyo. Se corre una vez por proyecto, y sirve tanto para local como para Vercel.
 4. Levantá la app:
    ```
    npm run dev
