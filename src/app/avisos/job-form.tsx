@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { formChanged } from "@/lib/form-changed";
 import { JOB_LIMITS, type JobFormState, type JobValues } from "./job-fields";
 
 const inputClass =
@@ -11,10 +12,13 @@ export function JobForm({
   action,
   initial,
   submitLabel,
+  requireChanges = false,
 }: {
   action: (prev: JobFormState, formData: FormData) => Promise<JobFormState>;
   initial: JobValues;
   submitLabel: string;
+  // Al editar: solo se puede guardar si algo es distinto de lo guardado.
+  requireChanges?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<JobFormState, FormData>(
     action,
@@ -22,13 +26,18 @@ export function JobForm({
   );
   // Si cambiás algo después del error, el mensaje viejo ya no vale.
   const [editedSinceSubmit, setEditedSinceSubmit] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const sinCambios = requireChanges && !changed;
   const v = state.values;
 
   return (
     <form
       action={formAction}
       onSubmit={() => setEditedSinceSubmit(false)}
-      onChange={() => setEditedSinceSubmit(true)}
+      onChange={(e) => {
+        setEditedSinceSubmit(true);
+        setChanged(formChanged(e.currentTarget, initial));
+      }}
       className="flex flex-col gap-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -83,7 +92,7 @@ export function JobForm({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || sinCambios}
           className="rounded-md bg-zinc-900 px-4 py-2 text-white disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900"
         >
           {pending ? "Guardando…" : submitLabel}
@@ -91,6 +100,9 @@ export function JobForm({
         <p role="alert" aria-live="polite" className="text-sm text-red-600">
           {!pending && !editedSinceSubmit && state.message}
         </p>
+        {sinCambios && !state.message && (
+          <p className="text-sm text-zinc-500">No hay cambios para guardar.</p>
+        )}
       </div>
       <p className="text-xs text-zinc-500">* Obligatorio</p>
     </form>

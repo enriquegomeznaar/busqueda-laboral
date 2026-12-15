@@ -185,6 +185,7 @@ async function JobDetail({
                 description: job.description,
               }}
               submitLabel="Guardar cambios"
+              requireChanges
             />
           </div>
         </details>

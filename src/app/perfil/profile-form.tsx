@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { formChanged } from "@/lib/form-changed";
 import { saveProfile } from "./actions";
 import {
   LIMITS,
@@ -19,13 +20,18 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
   );
   // Si cambiás algo después de guardar, el aviso de "se guardó" ya no vale.
   const [editedSinceSubmit, setEditedSinceSubmit] = useState(false);
+  // Solo se puede guardar si algo es distinto de lo guardado.
+  const [changed, setChanged] = useState(false);
   const v = state.values;
 
   return (
     <form
       action={formAction}
       onSubmit={() => setEditedSinceSubmit(false)}
-      onChange={() => setEditedSinceSubmit(true)}
+      onChange={(e) => {
+        setEditedSinceSubmit(true);
+        setChanged(formChanged(e.currentTarget, initial));
+      }}
       className="flex flex-col gap-4"
     >
       <label className="flex flex-col gap-1 text-sm">
@@ -93,7 +99,7 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !changed}
           className="rounded-md bg-zinc-900 px-4 py-2 text-white disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900"
         >
           {pending ? "Guardando…" : "Guardar"}
@@ -106,6 +112,9 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
         >
           {!pending && !editedSinceSubmit && state.message}
         </p>
+        {!changed && !state.message && (
+          <p className="text-sm text-zinc-500">No hay cambios para guardar.</p>
+        )}
       </div>
     </form>
   );
