@@ -39,8 +39,11 @@ describe("La app coincide con la base de datos", () => {
     for (const [campo, max] of Object.entries(JOB_LIMITS)) {
       expect(limiteEnBase("job_posts", campo), `avisos.${campo}`).toBe(max);
     }
-    for (const campo of ["cv_text", "desired_role", "salary_expectation", "location"] as const) {
-      expect(limiteEnBase("profiles", campo), `perfil.${campo}`).toBe(LIMITS[campo]);
+    // work_mode no tiene límite de largo en la base: ya lo acota la lista
+    // de modalidades (test de arriba). Todos los demás campos sí.
+    for (const [campo, max] of Object.entries(LIMITS)) {
+      if (campo === "work_mode") continue;
+      expect(limiteEnBase("profiles", campo), `perfil.${campo}`).toBe(max);
     }
   });
 });
