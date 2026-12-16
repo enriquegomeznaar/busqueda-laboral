@@ -33,3 +33,16 @@ Web app para seguir una búsqueda laboral propia. Vas a poder cargar avisos de t
 ## Registro del trabajo
 
 El avance día por día está en [LOG.md](LOG.md).
+
+## Tests
+
+```
+npm test
+```
+
+Corre los tests y muestra cuántos pasan. Prueban:
+- **Validación** de avisos y perfil (qué se acepta y qué se rechaza).
+- **App y base de acuerdo**: mismos estados, modalidades y límites de largo.
+- **Seguridad contra Supabase**: sin sesión no se lee ni escribe nada, y una cuenta no ve, no cambia ni borra lo de otra.
+
+Las pruebas entre dos cuentas necesitan dos cuentas de prueba: copiá `.env.test.example` como `.env.test.local` y completalo. Si falta, esas pruebas se saltean con un aviso.

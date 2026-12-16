@@ -4,48 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
-  JOB_LIMITS,
   JOB_STATUSES,
   UUID_RE,
-  isWebUrl,
   type JobFormState,
-  type JobValues,
   type SimpleState,
 } from "./job-fields";
+// Se valida en el servidor porque estas acciones se pueden llamar desde afuera.
+import { readJob, validateJob } from "./job-validation";
 
 const SESION_CERRADA = "Tu sesión se cerró. Volvé a entrar y probá de nuevo.";
 const NO_ENCONTRADO = "No encontramos ese aviso. Puede que ya lo hayas borrado.";
 const ERROR_GENERAL = "No se pudo guardar. Probá de nuevo en un rato.";
-
-function readJob(formData: FormData): JobValues {
-  // Los saltos de línea del navegador llegan como \r\n: se cuentan como uno.
-  const text = (name: string) =>
-    String(formData.get(name) ?? "").replace(/\r\n/g, "\n").trim();
-  return {
-    company: text("company"),
-    title: text("title"),
-    url: text("url"),
-    description: text("description"),
-  };
-}
-
-// Se valida en el servidor porque estas acciones se pueden llamar desde afuera.
-function validateJob(values: JobValues): string | null {
-  const faltan: string[] = [];
-  if (!values.company) faltan.push("la empresa");
-  if (!values.description) faltan.push("el texto del aviso");
-  if (faltan.length > 0) return `Falta completar ${faltan.join(" y ")}.`;
-
-  for (const [field, max] of Object.entries(JOB_LIMITS)) {
-    if (values[field as keyof JobValues].length > max) {
-      return `Hay un campo demasiado largo (máximo ${max.toLocaleString("es-AR")} caracteres).`;
-    }
-  }
-  if (values.url && !isWebUrl(values.url)) {
-    return "El link tiene que ser una dirección web que empiece con http:// o https://.";
-  }
-  return null;
-}
 
 async function currentUser() {
   const supabase = await createClient();

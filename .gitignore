@@ -44,3 +44,4 @@ next-env.d.ts
 
 # Copias de trabajo de agentes
 .claude/
+!.env.test.example
