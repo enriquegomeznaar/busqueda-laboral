@@ -1,4 +1,4 @@
-# Spec: Búsqueda laboral
+# Spec: TrackHire
 
 ## Qué problema resuelve
 Cuando buscás trabajo juntás avisos de muchos lados y es difícil saber a cuáles conviene postularse primero y qué escribir en cada postulación. Esta app guarda tus avisos, un agente de IA los compara con tu perfil, les pone un puntaje y te ayuda a redactar la postulación.

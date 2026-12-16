@@ -15,7 +15,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-1 justify-center p-4 sm:p-6">
       <div className="w-full max-w-2xl">
-        <h1 className="mb-4 text-2xl font-semibold">Búsqueda laboral</h1>
+        <h1 className="mb-4 text-2xl font-semibold">TrackHire</h1>
         <Suspense fallback={<p className="text-zinc-500">Cargando…</p>}>
           <Welcome searchParams={searchParams} />
         </Suspense>

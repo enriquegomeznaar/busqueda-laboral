@@ -1,4 +1,4 @@
-# Búsqueda laboral
+# TrackHire
 
 Web app para seguir una búsqueda laboral propia. Vas a poder cargar avisos de trabajo y un agente de IA los compara con tu perfil, los prioriza y redacta la postulación.
 

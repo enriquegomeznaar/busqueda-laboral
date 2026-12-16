@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
 import { EMPTY_PROFILE, type ProfileValues } from "./profile-fields";
 
-export const metadata: Metadata = { title: "Mi perfil · Búsqueda laboral" };
+export const metadata: Metadata = { title: "Mi perfil · TrackHire" };
 
 export default function ProfilePage() {
   return (

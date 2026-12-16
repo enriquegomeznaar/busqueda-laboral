@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Búsqueda laboral",
+  title: "TrackHire",
   description: "Seguimiento de búsqueda laboral con un agente de IA",
 };
 

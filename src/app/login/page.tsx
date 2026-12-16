@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Entrar · Búsqueda laboral" };
+export const metadata: Metadata = { title: "Entrar · TrackHire" };
 
 const AVISOS: Record<string, { texto: string; ok: boolean }> = {
   confirmado: {
@@ -44,7 +44,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-2xl font-semibold">Búsqueda laboral</h1>
+        <h1 className="mb-1 text-2xl font-semibold">TrackHire</h1>
         <p className="mb-6 text-sm text-zinc-500">
           Entrá o creá tu cuenta para seguir tus postulaciones.
         </p>

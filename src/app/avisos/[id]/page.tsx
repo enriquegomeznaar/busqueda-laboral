@@ -11,7 +11,7 @@ import { JobForm } from "../job-form";
 import { DeleteButton } from "./delete-button";
 import { StatusForm } from "./status-form";
 
-export const metadata: Metadata = { title: "Aviso · Búsqueda laboral" };
+export const metadata: Metadata = { title: "Aviso · TrackHire" };
 
 const AVISOS: Record<string, string> = {
   estado: "Listo, se guardó el estado.",

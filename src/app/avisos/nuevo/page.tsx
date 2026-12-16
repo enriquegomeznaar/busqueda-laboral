@@ -9,7 +9,7 @@ import { createJob } from "../actions";
 import { EMPTY_JOB } from "../job-fields";
 import { JobForm } from "../job-form";
 
-export const metadata: Metadata = { title: "Cargar aviso · Búsqueda laboral" };
+export const metadata: Metadata = { title: "Cargar aviso · TrackHire" };
 
 export default function NewJobPage() {
   return (
