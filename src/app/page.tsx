@@ -63,7 +63,13 @@ async function Welcome({
           href="/perfil"
           className="rounded-md border border-zinc-300 px-4 py-2 text-center dark:border-zinc-700"
         >
-          Mi perfil (CV y preferencias)
+          Mi perfil
+        </Link>
+        <Link
+          href="/agente"
+          className="rounded-md border border-zinc-300 px-4 py-2 text-center dark:border-zinc-700"
+        >
+          Preguntarle al agente
         </Link>
         {/* Formulario común (no acción de Next.js): recarga la página entera al
             salir y así no quedan datos de este usuario en memoria. */}

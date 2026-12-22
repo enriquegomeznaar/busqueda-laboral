@@ -21,7 +21,7 @@ Una persona que busca trabajo y quiere ordenar su búsqueda. Cada usuario ve sol
 ## Qué hace el agente (tools)
 | Tool | Tipo | Qué hace |
 |---|---|---|
-| `ver_avisos` / `ver_perfil` | Lee datos | Trae los avisos y el perfil del usuario |
+| `ver_avisos` / `ver_aviso` / `ver_perfil` | Lee datos | Trae la lista de avisos, el texto completo de los que necesita y el perfil del usuario |
 | `puntuar_aviso` | Modifica datos | Guarda puntaje 0–100 y motivo en un aviso |
 | `cambiar_estado` | Modifica datos | Cambia el estado de un aviso |
 | `guardar_postulacion` | Modifica datos | Guarda el borrador de postulación de un aviso |
@@ -39,7 +39,7 @@ Reglas del agente:
 - Enviar mails reales a empresas.
 
 ## Mejoras planificadas
-- **Subir el CV en PDF (día 6):** subo el PDF, Claude lo lee y completa el texto del CV; yo lo reviso y corrijo antes de guardar. Pedido después de probar el perfil el día 2.
+- **Subir el CV en PDF (después del agente):** subo el PDF, Claude lo lee y completa el texto del CV; yo lo reviso y corrijo antes de guardar. Pedido después de probar el perfil el día 2.
 
 ## Criterios de "terminado" (cada uno pasa o no pasa)
 Cómo se prueba cada uno está al lado.

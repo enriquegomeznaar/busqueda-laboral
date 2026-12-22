@@ -166,6 +166,23 @@ describe.skipIf(!hayCuentas)("Seguridad entre dos cuentas", () => {
     expect(error?.code).toBe(RECHAZADO_POR_SEGURIDAD);
   });
 
+  test("nadie puede ver ni volver a cero su contador de preguntas", async () => {
+    // Tiene que rechazarlo la seguridad, no fallar porque falte la tabla
+    // (si falla acá: correr supabase/migrations/0004 en Supabase).
+    const leer = await a.from("agent_usage").select("questions");
+    expect(leer.error?.code).toBe(RECHAZADO_POR_SEGURIDAD);
+    const borrar = await a.from("agent_usage").delete().eq("user_id", idUsuarioA);
+    expect(borrar.error?.code).toBe(RECHAZADO_POR_SEGURIDAD);
+  });
+
+  test("la función del límite cuenta con sesión y se niega sin sesión", async () => {
+    const conSesion = await a.rpc("registrar_pregunta_agente");
+    expect(conSesion.error).toBeNull();
+    expect(typeof conSesion.data).toBe("boolean");
+    const sinSesion = await nuevoCliente().rpc("registrar_pregunta_agente");
+    expect(sinSesion.error?.code).toBe(RECHAZADO_POR_SEGURIDAD);
+  });
+
   test("B no ve el perfil de A", async () => {
     const { data, error } = await b
       .from("profiles")

@@ -43,6 +43,13 @@ export async function proxy(request: NextRequest) {
   );
 
   if (!isLoggedIn && !isPublic) {
+    // A un pedido de datos no le sirve la página de login: se le avisa.
+    if (path.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Se cerró tu sesión. Volvé a entrar." },
+        { status: 401 },
+      );
+    }
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
