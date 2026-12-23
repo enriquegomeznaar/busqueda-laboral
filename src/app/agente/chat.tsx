@@ -1,21 +1,31 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   LIMITE_PREGUNTA,
   recortarCharla,
   type Evento,
+  type Fuente,
   type Mensaje,
 } from "@/lib/agente/mensajes";
 
 const EJEMPLOS = [
   "¿Qué avisos tengo?",
+  "Puntuá mis avisos.",
   "¿Cuál me conviene más y por qué?",
-  "¿Qué me falta para el puesto que mejor encaja conmigo?",
 ];
 
 const SIN_CONEXION =
-  "Se cortó la conexión con el agente. Fijate si tenés internet y probá de nuevo.";
+  "Se cortó la conexión con el agente. Fijate si tenés internet.";
+
+// Lo que se ve en pantalla: el mensaje y, si hubo, lo que cambió en la app y
+// las páginas consultadas.
+type MensajeVisto = Mensaje & { cambios?: string[]; fuentes?: Fuente[] };
+
+// Un cambio que estaba en marcha se guarda igual aunque se corte la respuesta.
+const PUDO_CAMBIAR =
+  "Si habías pedido un cambio, puede haberse guardado: fijate en tus avisos.";
 
 // Error con un mensaje listo para mostrar.
 class ErrorVisible extends Error {}
@@ -37,9 +47,12 @@ async function* leerEventos(body: ReadableStream<Uint8Array>) {
 }
 
 export function Chat({ usuario }: { usuario: string }) {
-  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const router = useRouter();
+  const [mensajes, setMensajes] = useState<MensajeVisto[]>([]);
   const [texto, setTexto] = useState("");
   const [respuesta, setRespuesta] = useState("");
+  // Cambios ya guardados de la pregunta en curso, o de una que se cortó.
+  const [cambios, setCambios] = useState<string[]>([]);
   const [paso, setPaso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const enCurso = useRef<AbortController | null>(null);
@@ -52,21 +65,31 @@ export function Chat({ usuario }: { usuario: string }) {
     const pedido = new AbortController();
     enCurso.current = pedido;
     const anteriores = mensajes;
-    const charla: Mensaje[] = [
+    const charla: MensajeVisto[] = [
       ...anteriores,
       { role: "user", content: contenido },
     ];
     setMensajes(charla);
     setTexto("");
     setRespuesta("");
+    setCambios([]);
     setError(null);
     setPaso("Pensando…");
+    const hechos: string[] = [];
+    let fuentes: Fuente[] = [];
+    let empezo = false;
+    let termino = false;
 
     try {
       const res = await fetch("/api/agente", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usuario, mensajes: recortarCharla(charla) }),
+        body: JSON.stringify({
+          usuario,
+          mensajes: recortarCharla(
+            charla.map(({ role, content }) => ({ role, content })),
+          ),
+        }),
         signal: pedido.signal,
       });
       if (!res.ok || !res.body) {
@@ -74,8 +97,8 @@ export function Chat({ usuario }: { usuario: string }) {
         throw new ErrorVisible(datos?.error ?? "Algo falló. Probá de nuevo.");
       }
 
+      empezo = true;
       let completa = "";
-      let termino = false;
       for await (const evento of leerEventos(res.body)) {
         if (pedido.signal.aborted) return;
         if (evento.tipo === "paso") {
@@ -84,6 +107,11 @@ export function Chat({ usuario }: { usuario: string }) {
           completa += evento.texto;
           setRespuesta(completa);
           setPaso("Escribiendo…");
+        } else if (evento.tipo === "cambio") {
+          hechos.push(evento.texto);
+          setCambios([...hechos]);
+        } else if (evento.tipo === "fuentes") {
+          fuentes = evento.fuentes;
         } else if (evento.tipo === "error") {
           throw new ErrorVisible(evento.mensaje);
         } else {
@@ -92,7 +120,11 @@ export function Chat({ usuario }: { usuario: string }) {
       }
       if (pedido.signal.aborted) return;
       if (!termino) throw new ErrorVisible(SIN_CONEXION);
-      setMensajes([...charla, { role: "assistant", content: completa }]);
+      setMensajes([
+        ...charla,
+        { role: "assistant", content: completa, cambios: hechos, fuentes },
+      ]);
+      setCambios([]);
     } catch (e) {
       // Si tocó "Nueva conversación", no hay nada que avisar.
       if (pedido.signal.aborted) return;
@@ -100,7 +132,14 @@ export function Chat({ usuario }: { usuario: string }) {
       // Si mientras tanto escribió otra cosa, se respeta lo nuevo.
       setMensajes(anteriores);
       setTexto((actual) => actual || contenido);
-      setError(e instanceof ErrorVisible ? e.message : SIN_CONEXION);
+      const motivo = e instanceof ErrorVisible ? e.message : SIN_CONEXION;
+      // Los cambios que llegaron a avisarse se muestran aparte.
+      const dudoso = motivo === SIN_CONEXION && hechos.length === 0;
+      setError(dudoso ? `${motivo} ${PUDO_CAMBIAR}` : motivo);
+    } finally {
+      // El inicio y el detalle tienen que mostrar los datos nuevos. Si se cortó,
+      // no se sabe si algo cambió: se actualizan por las dudas.
+      if (hechos.length > 0 || (empezo && !termino)) router.refresh();
     }
     enCurso.current = null;
     setRespuesta("");
@@ -113,8 +152,9 @@ export function Chat({ usuario }: { usuario: string }) {
     setMensajes([]);
     setTexto("");
     setRespuesta("");
+    setCambios([]);
     setPaso(null);
-    setError(null);
+    setError(ocupado ? `Se frenó la respuesta. ${PUDO_CAMBIAR}` : null);
   }
 
   const vacio = mensajes.length === 0;
@@ -138,8 +178,18 @@ export function Chat({ usuario }: { usuario: string }) {
 
       <div aria-label="Conversación" className="flex flex-col gap-3">
         {mensajes.map((m, i) => (
-          <Burbuja key={i} de={m.role} texto={m.content} />
+          <div key={i} className="flex flex-col gap-2">
+            {m.cambios && <Cambios lista={m.cambios} />}
+            <Burbuja de={m.role} texto={m.content} />
+            {m.fuentes && <Fuentes lista={m.fuentes} />}
+          </div>
         ))}
+        {error && cambios.length > 0 && (
+          <p className="text-sm">
+            La respuesta se cortó, pero estos cambios ya quedaron guardados:
+          </p>
+        )}
+        <Cambios lista={cambios} />
         {respuesta && <Burbuja de="assistant" texto={respuesta} />}
       </div>
 
@@ -219,6 +269,46 @@ function Burbuja({ de, texto }: { de: Mensaje["role"]; texto: string }) {
     >
       <span className="sr-only">{esPersona ? "Vos: " : "Agente: "}</span>
       {texto}
+    </div>
+  );
+}
+
+function Cambios({ lista }: { lista: string[] }) {
+  if (lista.length === 0) return null;
+  return (
+    <ul
+      aria-label="Cambios guardados"
+      className="flex max-w-[90%] flex-col gap-1 self-start rounded-md border border-green-700 px-3 py-2 text-sm break-words text-green-700 dark:border-green-500 dark:text-green-500"
+    >
+      {lista.map((texto, i) => (
+        <li key={i}>✓ {texto}</li>
+      ))}
+    </ul>
+  );
+}
+
+// Son los únicos links del chat: vienen del buscador. Una dirección que escriba
+// el modelo queda como texto, porque un aviso tramposo podría haberla sugerido.
+function Fuentes({ lista }: { lista: Fuente[] }) {
+  if (lista.length === 0) return null;
+  return (
+    <div className="max-w-[90%] self-start text-sm">
+      <p className="text-zinc-500">Fuentes</p>
+      <ul className="flex flex-col gap-1">
+        {lista.map(({ titulo, url }) => (
+          <li key={url} className="break-words">
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              {titulo || url}
+            </a>{" "}
+            <span className="text-zinc-500">({new URL(url).hostname})</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

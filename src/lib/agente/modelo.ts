@@ -5,12 +5,19 @@ export const MODELO = "claude-opus-5-6";
 export const TOPES = {
   // Tokens que puede escribir en cada vuelta (incluye lo que piensa).
   tokensPorVuelta: 16000,
-  // Cuántas veces puede ir a buscar datos antes de contestar.
-  vueltas: 8,
+  // Cuántas veces puede usar sus tools antes de contestar.
+  vueltas: 12,
   // Cuántos avisos completos puede leer de una vez.
   avisosPorLectura: 10,
   // Cuántos avisos completos puede leer en total para contestar una pregunta.
   avisosPorPregunta: 20,
+  // Cuántos cambios (puntajes, estados, postulaciones) puede hacer por pregunta.
+  cambiosPorPregunta: 20,
+  // Cuántas empresas puede buscar en la web por pregunta, cuántas consultas
+  // puede hacer por cada una y cuántos segundos tiene.
+  busquedasPorPregunta: 2,
+  consultasPorBusqueda: 2,
+  segundosBusqueda: 45,
   // Segundos para contestar. Tiene que ser menor que maxDuration de la ruta.
   segundos: 110,
 } as const;

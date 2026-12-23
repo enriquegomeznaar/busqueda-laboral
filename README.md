@@ -1,8 +1,8 @@
 # TrackHire
 
-Web app para seguir una búsqueda laboral propia. Cargás avisos de trabajo y un agente de IA los compara con tu perfil. Más adelante también los va a puntuar y va a redactar la postulación.
+Web app para seguir una búsqueda laboral propia. Cargás avisos de trabajo y un agente de IA los compara con tu perfil, los puntúa, redacta la postulación y busca información de las empresas.
 
-> Estado: día 6 de 10. Funcionan el login, el perfil, los avisos y un **agente que responde preguntas** sobre tus avisos y tu perfil. Por ahora solo lee: no modifica datos ni busca en la web.
+> Estado: día 7 de 10. Funcionan el login, el perfil, los avisos y el **agente**: responde preguntas, puntúa avisos, cambia estados, guarda postulaciones y busca empresas en la web. Si un pedido es ambiguo, pregunta. No se postula ni manda mails por vos.
 
 ## Cómo está hecha
 
@@ -45,7 +45,7 @@ Corre los tests y muestra cuántos pasan. Prueban:
 - **Validación** de avisos y perfil (qué se acepta y qué se rechaza).
 - **App y base de acuerdo**: mismos estados, modalidades y límites de largo.
 - **Seguridad contra Supabase**: sin sesión no se lee ni escribe nada, y una cuenta no ve, no cambia ni borra lo de otra.
-- **Agente con un Claude simulado** (sin gasto): usa sus tools, se detiene cuando debe y no lee datos de otra cuenta.
+- **Agente con un Claude simulado** (sin gasto): usa sus tools, se detiene cuando debe, avisa cada cambio, y no lee ni modifica datos de otra cuenta.
 
 Las pruebas entre dos cuentas necesitan dos cuentas de prueba: copiá `.env.test.example` como `.env.test.local` y completalo. Si falta, esas pruebas se saltean con un aviso.
 

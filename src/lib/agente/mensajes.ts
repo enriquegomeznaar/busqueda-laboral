@@ -7,8 +7,14 @@ export type Mensaje = { role: "user" | "assistant"; content: string };
 export type Evento =
   | { tipo: "paso"; texto: string }
   | { tipo: "texto"; texto: string }
+  // Algo que ya quedó cambiado en la base. Lo avisa la app, no el modelo.
+  | { tipo: "cambio"; texto: string }
+  // Páginas que respaldan una búsqueda. Las da el buscador, no el modelo.
+  | { tipo: "fuentes"; fuentes: Fuente[] }
   | { tipo: "fin" }
   | { tipo: "error"; mensaje: string };
+
+export type Fuente = { titulo: string; url: string };
 
 export const LIMITE_PREGUNTA = 4000;
 export const LIMITE_RESPUESTA = 60000;

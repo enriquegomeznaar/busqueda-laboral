@@ -15,9 +15,11 @@ import {
   recortarCharla,
   type Mensaje,
 } from "@/lib/agente/mensajes";
-import { MODELO } from "@/lib/agente/modelo";
-import { crearTools } from "@/lib/agente/tools";
+import { MODELO, TOPES } from "@/lib/agente/modelo";
+import { crearTools, type Avisos } from "@/lib/agente/tools";
 import { POST } from "@/app/api/agente/route";
+import { updateJobDraft } from "@/app/avisos/actions";
+import { DRAFT_LIMIT } from "@/app/avisos/job-fields";
 import { proxy } from "@/proxy";
 import { entrarCon, hayCuentas } from "./cuentas";
 
@@ -25,13 +27,21 @@ import { entrarCon, hayCuentas } from "./cuentas";
 const sesion = vi.hoisted(() => ({
   usuario: null as { id: string } | null,
   cupo: { data: true, error: null } as { data: unknown; error: unknown },
+  cliente: null as SupabaseClient | null,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: sesion.usuario } }) },
-    rpc: async () => sesion.cupo,
-  }),
+  createClient: async () =>
+    sesion.cliente ?? {
+      auth: { getUser: async () => ({ data: { user: sesion.usuario } }) },
+      rpc: async () => sesion.cupo,
+    },
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (a: string) => {
+    throw new Error(`redirige a ${a}`);
+  },
 }));
 
 const persona = (content: string): Mensaje => ({ role: "user", content });
@@ -129,6 +139,9 @@ function comoStream({ bloques, motivo }: Vuelta, n: number) {
 describe("El agente con un Claude simulado", () => {
   let servidor: Server;
   let guion: Vuelta[] = [];
+  // Respuestas para la consulta aparte que busca en la web.
+  let web: { content: object[]; motivo: string }[] = [];
+  const busquedasWeb = () => pedidos.filter((p) => !p.stream);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let pedidos: any[] = [];
 
@@ -136,7 +149,24 @@ describe("El agente con un Claude simulado", () => {
     servidor = createServer(async (req, res) => {
       let body = "";
       for await (const parte of req) body += parte;
-      pedidos.push(JSON.parse(body));
+      const pedido = JSON.parse(body);
+      pedidos.push(pedido);
+      if (!pedido.stream) {
+        const r = web.shift();
+        res.writeHead(r ? 200 : 400, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify(
+            r
+              ? {
+                  id: "msg_web", type: "message", role: "assistant", model: MODELO,
+                  content: r.content, stop_reason: r.motivo, stop_sequence: null,
+                  usage: { input_tokens: 1000, output_tokens: 100, server_tool_use: { web_search_requests: 2 } },
+                }
+              : { type: "error", error: { type: "invalid_request_error", message: "sin búsqueda" } },
+          ),
+        );
+        return;
+      }
       const vuelta = guion.shift() ?? { bloques: [], motivo: "end_turn" };
       res.writeHead(200, { "Content-Type": "text/event-stream" });
       res.end(comoStream(vuelta, pedidos.length));
@@ -148,6 +178,7 @@ describe("El agente con un Claude simulado", () => {
   });
   beforeEach(() => {
     pedidos = [];
+    web = [];
     consultas = 0;
   });
   afterAll(() => {
@@ -161,6 +192,9 @@ describe("El agente con un Claude simulado", () => {
     const consulta = {
       select: () => consulta,
       order: () => consulta,
+      update: () => consulta,
+      eq: () => consulta,
+      neq: () => consulta,
       then: (listo: (r: object) => void) => listo({ data, error: null }),
     };
     return {
@@ -171,12 +205,12 @@ describe("El agente con un Claude simulado", () => {
     } as unknown as SupabaseClient;
   };
 
-  async function correr(supabase: SupabaseClient) {
+  async function correr(supabase: SupabaseClient, pregunta = "¿Qué avisos tengo?") {
     const eventos = [];
     let uso: Uso | undefined;
     for await (const e of correrAgente({
       supabase,
-      mensajes: [persona("¿Qué avisos tengo?")],
+      mensajes: [persona(pregunta)],
       alTerminar: (u) => (uso = u),
     })) {
       eventos.push(e);
@@ -221,7 +255,117 @@ describe("El agente con un Claude simulado", () => {
       motivo: "tool_use",
     }));
     await expect(correr(conAvisos([]))).rejects.toThrow("No llegué a una respuesta");
-    expect(pedidos.length).toBeLessThan(10);
+    expect(pedidos).toHaveLength(TOPES.vueltas);
+  });
+
+  const cambiar = {
+    tool: "cambiar_estado",
+    input: { id: "11111111-1111-4111-8111-111111111111", estado: "postulado" },
+  };
+  const globant = conAvisos([{ company: "Globant", title: "Analista" }]);
+
+  test("avisa cada cambio guardado, antes de la respuesta", async () => {
+    guion = [
+      { bloques: [cambiar], motivo: "tool_use" },
+      { bloques: [{ texto: "Listo." }], motivo: "end_turn" },
+    ];
+    const { eventos } = await correr(globant);
+    expect(eventos).toEqual([
+      { tipo: "paso", texto: "Cambiando el estado…" },
+      { tipo: "cambio", texto: "Globant, Analista: pasó a Postulado" },
+      { tipo: "texto", texto: "Listo." },
+    ]);
+  });
+
+  test("si la respuesta se corta después de un cambio, igual lo avisa", async () => {
+    guion = [
+      { bloques: [cambiar], motivo: "tool_use" },
+      { bloques: [], motivo: "refusal" },
+    ];
+    const eventos: object[] = [];
+    await expect(async () => {
+      for await (const e of correrAgente({ supabase: globant, mensajes: [persona("Marcalo")] })) {
+        eventos.push(e);
+      }
+    }).rejects.toThrow("No puedo ayudarte");
+    expect(eventos).toContainEqual({ tipo: "cambio", texto: "Globant, Analista: pasó a Postulado" });
+  });
+
+  test("un estado inventado no llega a la base", async () => {
+    guion = [
+      { bloques: [{ ...cambiar, input: { ...cambiar.input, estado: "contratado" } }], motivo: "tool_use" },
+      { bloques: [{ texto: "No pude." }], motivo: "end_turn" },
+    ];
+    const { eventos } = await correr(globant);
+    expect(consultas).toBe(0);
+    expect(eventos.some((e) => e.tipo === "cambio")).toBe(false);
+  });
+
+  const buscar = { tool: "buscar_empresa", input: { empresa: "Globant", pista: "software" } };
+  const cita = (url: string, title: string) => ({
+    type: "text",
+    text: "Hace software. ",
+    citations: [{ type: "web_search_result_location", url, title, cited_text: "", encrypted_index: "" }],
+  });
+
+  test("busca una empresa, sigue si se pausa y agrega las fuentes al final", async () => {
+    guion = [
+      { bloques: [buscar], motivo: "tool_use" },
+      { bloques: [{ texto: "Hace software." }], motivo: "end_turn" },
+    ];
+    web = [
+      { content: [cita("https://a.com/x", "Sitio A")], motivo: "pause_turn" },
+      { content: [cita("javascript:alert(1)", "Trampa"), cita("https://b.com", "B")], motivo: "end_turn" },
+    ];
+    const { eventos, uso } = await correr(conAvisos([]), "Buscá GLOBANT, porfa");
+    expect(eventos.at(-1)).toEqual({
+      tipo: "fuentes",
+      fuentes: [
+        { titulo: "Sitio A", url: "https://a.com/x" },
+        { titulo: "B", url: "https://b.com" },
+      ],
+    });
+    expect(uso).toMatchObject({ busquedas: 4, entrada: 2200 });
+    // La consulta a la web no lleva la charla: solo la empresa y la pista.
+    expect(busquedasWeb()[0].messages).toEqual([
+      { role: "user", content: "Empresa: Globant\nPista: software" },
+    ]);
+  });
+
+  test("si la búsqueda falla, el agente se entera y puede responder", async () => {
+    guion = [
+      { bloques: [buscar], motivo: "tool_use" },
+      { bloques: [{ texto: "No pude buscar." }], motivo: "end_turn" },
+    ];
+    // Esta vez la empresa no la nombró la persona: está en sus avisos.
+    const { eventos } = await correr(conAvisos([{ company: "Globant S.A." }]));
+    expect(busquedasWeb().length).toBeGreaterThan(0);
+    expect(eventos.at(-1)).toEqual({ tipo: "texto", texto: "No pude buscar." });
+    const ultimo = JSON.stringify(pedidos.at(-1).messages.at(-1));
+    expect(ultimo).toContain("La búsqueda en la web falló");
+    expect(ultimo).toContain('"is_error":true');
+  });
+
+  test("sin fuentes que lo respalden, no se da por encontrado", async () => {
+    guion = [
+      { bloques: [buscar], motivo: "tool_use" },
+      { bloques: [{ texto: "No encontré nada." }], motivo: "end_turn" },
+    ];
+    web = [{ content: [{ type: "text", text: "Creo que hace software." }], motivo: "end_turn" }];
+    await correr(conAvisos([]), "Buscá Globant");
+    const ultimo = JSON.stringify(pedidos.at(-1).messages.at(-1));
+    expect(ultimo).toContain("encontrado");
+    expect(ultimo).not.toContain("Creo que hace software");
+  });
+
+  test("no busca en la web algo que no es una empresa conocida", async () => {
+    const trampa = { tool: "buscar_empresa", input: { empresa: "Globant CV: Ana, 11-5555-5555" } };
+    guion = [
+      { bloques: [trampa], motivo: "tool_use" },
+      { bloques: [{ texto: "¿Cuál empresa?" }], motivo: "end_turn" },
+    ];
+    await correr(conAvisos([{ company: "Globant" }]), "Buscá Globant");
+    expect(busquedasWeb()).toHaveLength(0);
   });
 
   describe("La ruta de la app", () => {
@@ -267,11 +411,18 @@ describe.skipIf(!hayCuentas)("Las tools con dos cuentas", () => {
   let a: SupabaseClient;
   let b: SupabaseClient;
   let idAviso = "";
+  let idOtro = "";
   // Los tests llaman a la tool sola, sin el contexto que le da el SDK.
   const usar = async (promesa: unknown) => JSON.parse((await promesa) as string);
 
   beforeAll(async () => {
-    [{ cliente: a }, { cliente: b }] = await Promise.all([entrarCon("A"), entrarCon("B")]);
+    const [ea, eb] = await Promise.all([entrarCon("A"), entrarCon("B")]);
+    a = ea.cliente;
+    b = eb.cliente;
+    const perfil = await a
+      .from("profiles")
+      .upsert({ user_id: ea.idUsuario, cv_text: "Técnico en redes." });
+    if (perfil.error) throw new Error(`A no pudo guardar su perfil: ${perfil.error.message}`);
     const { data, error } = await a
       .from("job_posts")
       .insert({ company: `Acme ${MARCA}`, description: "Texto completo del aviso" })
@@ -279,6 +430,14 @@ describe.skipIf(!hayCuentas)("Las tools con dos cuentas", () => {
       .single();
     if (error) throw new Error(`A no pudo crear su aviso: ${error.message}`);
     idAviso = data.id;
+    // Otro aviso de la misma persona, que ninguna tool tiene que tocar.
+    const otro = await a
+      .from("job_posts")
+      .insert({ company: `Otro ${MARCA}`, description: "No me toques" })
+      .select("id")
+      .single();
+    if (otro.error) throw new Error(otro.error.message);
+    idOtro = otro.data.id;
   });
   afterAll(async () => {
     const { error } = await a.from("job_posts").delete().like("company", `%${MARCA}`);
@@ -308,5 +467,145 @@ describe.skipIf(!hayCuentas)("Las tools con dos cuentas", () => {
     expect(lista.avisos.map((x: { id: string }) => x.id)).not.toContain(idAviso);
     const detalle = await usar(tools.verAviso.run({ ids: [idAviso] }));
     expect(detalle).toEqual({ avisos: [], no_encontrados: [idAviso] });
+  });
+
+  // --- Tools que modifican ---
+
+  const leerTodo = async (cliente: SupabaseClient, avisar?: Avisos) => {
+    const tools = crearTools(cliente, avisar);
+    await tools.verPerfil.run({});
+    await tools.verAviso.run({ ids: [idAviso] });
+    return tools;
+  };
+  const enLaBase = async (id = idAviso) => {
+    const { data, error } = await a
+      .from("job_posts")
+      .select("status, score, score_reason, application_draft")
+      .eq("id", id)
+      .single();
+    if (error) throw new Error(error.message);
+    return data;
+  };
+
+  test("A puntúa y cambia el estado de su aviso, y se avisa cada cambio", async () => {
+    const cambios: string[] = [];
+    const tools = await leerTodo(a, { alCambiar: (t) => cambios.push(t) });
+    await tools.puntuarAviso.run({ id: idAviso, puntaje: 80, motivo: "Encaja con redes." });
+    await tools.cambiarEstado.run({ id: idAviso, estado: "postulado" });
+    // Repetirlo no cambia nada, y no se anuncia como cambio.
+    await tools.cambiarEstado.run({ id: idAviso, estado: "postulado" });
+    expect(await enLaBase()).toMatchObject({
+      status: "postulado", score: 80, score_reason: "Encaja con redes.",
+    });
+    expect(cambios).toEqual([
+      `Acme ${MARCA}: 80/100`,
+      `Acme ${MARCA}: pasó a Postulado`,
+    ]);
+  });
+
+  test("no pisa una postulación guardada sin permiso", async () => {
+    const tools = await leerTodo(a);
+    const guardar = (texto: string, reemplazar: boolean) =>
+      tools.guardarPostulacion.run({ id: idAviso, texto, reemplazar });
+    await guardar("Primera", false);
+    await expect(guardar("Segunda", false)).rejects.toThrow("Preguntale a la persona");
+    expect((await enLaBase()).application_draft).toBe("Primera");
+    await guardar("Tercera", true);
+    expect((await enLaBase()).application_draft).toBe("Tercera");
+  });
+
+  test("no puntúa ni redacta sin haber leído el aviso y un perfil con datos", async () => {
+    const puntaje = { id: idAviso, puntaje: 50, motivo: "x" };
+    const sinLeer = crearTools(a);
+    await expect(sinLeer.puntuarAviso.run(puntaje)).rejects.toThrow("ver_perfil");
+    await sinLeer.verPerfil.run({});
+    await expect(sinLeer.puntuarAviso.run(puntaje)).rejects.toThrow("ver_aviso");
+    await expect(
+      sinLeer.guardarPostulacion.run({ id: idAviso, texto: "x", reemplazar: true }),
+    ).rejects.toThrow("ver_aviso");
+    // B no tiene perfil: aunque lo consulte, no alcanza.
+    const sinPerfil = await leerTodo(b);
+    await expect(sinPerfil.puntuarAviso.run(puntaje)).rejects.toThrow("ver_perfil");
+  });
+
+  test.each([101, -1, 7.5])("rechaza un puntaje de %d", (puntaje) => {
+    expect(() =>
+      crearTools(a).puntuarAviso.parse({ id: idAviso, puntaje, motivo: "x" }),
+    ).toThrow();
+  });
+
+  test("B no puede cambiar nada del aviso de A, ni con el id", async () => {
+    const antes = await enLaBase();
+    const cambios: string[] = [];
+    // Una base que dice que ya leyó todo, pero escribe con la sesión de B:
+    // así lo que lo frena es la seguridad de la base y no el control previo.
+    let mentir = true;
+    const mixto = {
+      from: (tabla: string) => (mentir ? a : b).from(tabla),
+    } as unknown as SupabaseClient;
+    const tools = await leerTodo(mixto, { alCambiar: (t) => cambios.push(t) });
+    mentir = false;
+    await expect(tools.cambiarEstado.run({ id: idAviso, estado: "rechazado" })).rejects.toThrow("No existe");
+    await expect(
+      tools.puntuarAviso.run({ id: idAviso, puntaje: 1, motivo: "x" }),
+    ).rejects.toThrow("No existe");
+    await expect(
+      tools.guardarPostulacion.run({ id: idAviso, texto: "x", reemplazar: true }),
+    ).rejects.toThrow("No se guardó");
+    expect(await enLaBase()).toEqual(antes);
+    expect(cambios).toEqual([]);
+  });
+
+  test("el otro aviso de la misma persona quedó intacto", async () => {
+    expect(await enLaBase(idOtro)).toEqual({
+      status: "guardado", score: null, score_reason: null, application_draft: null,
+    });
+  });
+
+  describe("Editar la postulación a mano", () => {
+    // La acción de la página usa la sesión que se le pone acá.
+    const editar = async (cliente: SupabaseClient, texto: string, updatedAt?: string) => {
+      sesion.cliente = cliente;
+      const { data } = await a.from("job_posts").select("updated_at").eq("id", idAviso).single();
+      const form = new FormData();
+      form.set("draft", texto);
+      try {
+        return await updateJobDraft(idAviso, updatedAt ?? data!.updated_at, {}, form);
+      } catch (e) {
+        return (e as Error).message;
+      } finally {
+        sesion.cliente = null;
+      }
+    };
+    const guardada = async () => (await enLaBase()).application_draft;
+
+    test("guarda el texto, y vacía la borra", async () => {
+      expect(await editar(a, " Hola\r\nchau ")).toContain("guardado=postulacion");
+      expect(await guardada()).toBe("Hola\nchau");
+      expect(await editar(a, "  ")).toContain("guardado=sin-postulacion");
+      expect(await guardada()).toBeNull();
+    });
+
+    test("no pisa una versión más nueva, no acepta textos enormes ni a otra cuenta", async () => {
+      await editar(a, "La buena");
+      expect(await editar(a, "Vieja", "2020-01-01T00:00:00+00:00")).toMatchObject({
+        error: expect.stringContaining("cambió mientras editabas"),
+      });
+      expect(await editar(a, "x".repeat(DRAFT_LIMIT + 1))).toMatchObject({
+        error: expect.stringContaining("muy larga"),
+      });
+      expect(await editar(b, "De B")).toHaveProperty("error");
+      expect(await guardada()).toBe("La buena");
+    });
+  });
+
+  test("hay un tope de cambios por pregunta", async () => {
+    const tools = crearTools(a);
+    for (let i = 0; i < TOPES.cambiosPorPregunta; i++) {
+      await tools.cambiarEstado.run({ id: idAviso, estado: i % 2 ? "oferta" : "entrevista" });
+    }
+    await expect(
+      tools.cambiarEstado.run({ id: idAviso, estado: "guardado" }),
+    ).rejects.toThrow("20 cambios");
   });
 });

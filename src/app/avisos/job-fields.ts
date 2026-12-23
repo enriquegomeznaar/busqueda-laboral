@@ -22,6 +22,9 @@ export const JOB_LIMITS: Record<keyof JobValues, number> = {
   description: 30000,
 };
 
+// Largo máximo de la postulación guardada (migración 0003).
+export const DRAFT_LIMIT = 20000;
+
 // Tienen que coincidir con el tipo job_status de la base (migración 0001).
 export const JOB_STATUSES = [
   { value: "guardado", label: "Guardado" },

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  DRAFT_LIMIT,
   JOB_STATUSES,
   UUID_RE,
   type JobFormState,
@@ -14,6 +15,8 @@ import { readJob, validateJob } from "./job-validation";
 
 const SESION_CERRADA = "Tu sesión se cerró. Volvé a entrar y probá de nuevo.";
 const NO_ENCONTRADO = "No encontramos ese aviso. Puede que ya lo hayas borrado.";
+const AVISO_CAMBIO =
+  "El aviso cambió mientras editabas, así que no se guardó. Copiá tu texto, recargá la página y probá de nuevo.";
 const ERROR_GENERAL = "No se pudo guardar. Probá de nuevo en un rato.";
 
 async function currentUser() {
@@ -104,6 +107,44 @@ export async function updateJobStatus(
   revalidatePath("/");
   revalidatePath(`/avisos/${id}`);
   redirect(`/avisos/${id}?guardado=estado`);
+}
+
+export async function updateJobDraft(
+  id: string,
+  // Cuándo se había modificado el aviso que se ve en pantalla.
+  updatedAt: string,
+  _prev: SimpleState,
+  formData: FormData,
+): Promise<SimpleState> {
+  const draft = String(formData.get("draft") ?? "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  if (!UUID_RE.test(id)) return { error: NO_ENCONTRADO };
+  if (draft.length > DRAFT_LIMIT) {
+    return {
+      error: `La postulación es muy larga (máximo ${DRAFT_LIMIT.toLocaleString("es-AR")} caracteres).`,
+    };
+  }
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { error: SESION_CERRADA };
+
+  // Vacía significa "sin postulación": así el agente puede guardar otra.
+  const { data, error } = await supabase
+    .from("job_posts")
+    .update({ application_draft: draft || null })
+    .eq("id", id)
+    // Si cambió mientras tanto (el agente u otro dispositivo), no se pisa.
+    .eq("updated_at", updatedAt)
+    .select("id");
+  if (error) {
+    console.error("No se pudo guardar la postulación:", error);
+    return { error: ERROR_GENERAL };
+  }
+  if (!data?.length) return { error: AVISO_CAMBIO };
+
+  revalidatePath(`/avisos/${id}`);
+  redirect(`/avisos/${id}?guardado=${draft ? "postulacion" : "sin-postulacion"}`);
 }
 
 export async function deleteJob(id: string): Promise<SimpleState> {

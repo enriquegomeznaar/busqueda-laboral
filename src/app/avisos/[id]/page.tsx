@@ -5,10 +5,16 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { FreshOnReturn } from "@/lib/fresh-on-return";
 import { createClient } from "@/lib/supabase/server";
-import { deleteJob, updateJob, updateJobStatus } from "../actions";
+import {
+  deleteJob,
+  updateJob,
+  updateJobDraft,
+  updateJobStatus,
+} from "../actions";
 import { UUID_RE, isWebUrl, statusLabel } from "../job-fields";
 import { JobForm } from "../job-form";
 import { DeleteButton } from "./delete-button";
+import { DraftForm } from "./draft-form";
 import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Aviso · TrackHire" };
@@ -16,6 +22,8 @@ export const metadata: Metadata = { title: "Aviso · TrackHire" };
 const AVISOS: Record<string, string> = {
   estado: "Listo, se guardó el estado.",
   datos: "Listo, se guardaron los cambios del aviso.",
+  postulacion: "Listo, se guardó la postulación.",
+  "sin-postulacion": "Listo, se borró la postulación.",
 };
 
 export default function JobPage({
@@ -83,9 +91,11 @@ async function JobDetail({
   }
   if (!job) return <NotFound />;
 
-  // Si cambia el usuario o el aviso se guardó de nuevo, los formularios se
-  // arman de cero (lección del día 2: nunca mostrar datos viejos o ajenos).
-  const formKey = `${auth.user.id}:${job.id}:${job.updated_at}`;
+  // Cada formulario se arma de cero si cambia el usuario o su propio dato
+  // guardado (lección del día 2: nunca mostrar datos viejos o ajenos). Si
+  // cambia otra cosa, como el puntaje, no se pierde lo que estás escribiendo.
+  const clave = (...datos: string[]) =>
+    JSON.stringify([auth.user.id, job.id, ...datos]);
   const aviso = typeof guardado === "string" ? AVISOS[guardado] : undefined;
 
   return (
@@ -108,7 +118,7 @@ async function JobDetail({
         <p className="text-sm text-zinc-500">
           Estado actual: <strong>{statusLabel(job.status)}</strong>
         </p>
-        <FreshOnReturn key={formKey}>
+        <FreshOnReturn key={clave(job.status)}>
           <StatusForm
             action={updateJobStatus.bind(null, job.id)}
             current={job.status}
@@ -120,7 +130,7 @@ async function JobDetail({
         <h2 className="mb-1 font-semibold">Puntaje</h2>
         {job.score === null ? (
           <p className="text-sm text-zinc-500">
-            Sin puntaje todavía. Lo va a calcular el agente.
+            Sin puntaje todavía. Pedile al agente: “Puntuá mis avisos”.
           </p>
         ) : (
           <p>
@@ -161,16 +171,24 @@ async function JobDetail({
 
       {job.application_draft && (
         <section>
-          <h2 className="mb-1 font-semibold">Borrador de postulación</h2>
+          <h2 className="mb-1 font-semibold">Postulación</h2>
           <p className="whitespace-pre-wrap rounded-md bg-zinc-50 p-3 text-sm dark:bg-zinc-900">
             {job.application_draft}
           </p>
+          <FreshOnReturn key={clave(job.application_draft)}>
+            <DraftForm
+              action={updateJobDraft.bind(null, job.id, job.updated_at)}
+              draft={job.application_draft}
+            />
+          </FreshOnReturn>
         </section>
       )}
 
       {/* Todo el panel se arma de cero al guardar y al volver a la página,
           así queda cerrado y se ve el aviso normal. */}
-      <FreshOnReturn key={formKey}>
+      <FreshOnReturn
+        key={clave(job.company, job.title, job.url, job.description)}
+      >
         <details className="rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
           <summary className="cursor-pointer font-semibold">
             Editar datos del aviso
@@ -192,7 +210,7 @@ async function JobDetail({
       </FreshOnReturn>
 
       <section className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <FreshOnReturn key={formKey}>
+        <FreshOnReturn key={clave()}>
           <DeleteButton action={deleteJob.bind(null, job.id)} />
         </FreshOnReturn>
       </section>

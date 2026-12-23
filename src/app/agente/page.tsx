@@ -17,8 +17,10 @@ export default function AgentPage() {
         </Link>
         <h1 className="mt-3 mb-1 text-2xl font-semibold">Agente</h1>
         <p className="mb-6 text-sm text-zinc-500">
-          Preguntale por tus avisos. Para responder, lee tu perfil y tus avisos
-          con Claude, la IA de Anthropic. La app no guarda la charla.
+          Preguntale por tus avisos o pedile que los puntúe, les cambie el
+          estado, redacte una postulación o busque una empresa. Para responder,
+          lee tu perfil y tus avisos con Claude, la IA de Anthropic. La app no
+          guarda la charla.
         </p>
         <Suspense fallback={<p className="text-zinc-500">Cargando…</p>}>
           <ChatLoader />

@@ -30,6 +30,8 @@ Una persona que busca trabajo y quiere ordenar su búsqueda. Cada usuario ve sol
 Reglas del agente:
 - Solo actúa sobre los datos del usuario que está usando la app.
 - Si un pedido es ambiguo (por ejemplo, hay dos avisos de la misma empresa), pregunta cuál antes de cambiar nada.
+- Si el pedido es claro, lo hace y la app muestra qué cambió. Solo pide permiso antes de reemplazar una postulación ya guardada.
+- La postulación es un mensaje corto (120 a 180 palabras) y no inventa experiencia. Se puede copiar y editar en el detalle del aviso.
 - Si un pedido está fuera de su alcance (por ejemplo, "postulate por mí en LinkedIn"), dice que no puede. No inventa.
 - El puntaje se basa solo en el perfil y el texto del aviso. Si falta el perfil, lo pide.
 
