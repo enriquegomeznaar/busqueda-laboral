@@ -39,6 +39,7 @@ function falloAlGuardar(que: string, error: unknown): never {
 export type Avisos = {
   // Todo lo que escribió la persona en la charla.
   pedidos?: string;
+  modelo?: string;
   signal?: AbortSignal;
   alCambiar?: (texto: string) => void;
   alBuscar?: (fuentes: Fuente[]) => void;
@@ -308,6 +309,7 @@ export function crearTools(supabase: SupabaseClient, avisar: Avisos = {}) {
         const { resumen, fuentes } = await buscarEmpresa({
           empresa,
           pista,
+          modelo: avisar.modelo,
           signal: avisar.signal,
           alGastar: avisar.alGastar,
         });

@@ -33,11 +33,13 @@ export function contarUso(usage: Anthropic.Beta.BetaUsage): UsoDeTokens {
 export async function buscarEmpresa({
   empresa,
   pista,
+  modelo = MODELO,
   signal,
   alGastar,
 }: {
   empresa: string;
   pista?: string;
+  modelo?: string;
   signal?: AbortSignal;
   alGastar?: (uso: UsoDeTokens) => void;
 }): Promise<{ resumen: string; fuentes: Fuente[] }> {
@@ -56,7 +58,7 @@ export async function buscarEmpresa({
   for (let intento = 0; intento < 3; intento++) {
     const mensaje = await client.beta.messages.create(
       {
-        model: MODELO,
+        model: modelo,
         max_tokens: 6000,
         output_config: { effort: "low" },
         betas: ["server-side-fallback-2026-07-01"],

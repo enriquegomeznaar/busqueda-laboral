@@ -55,11 +55,14 @@ export type Uso = UsoDeTokens & { vueltas: number };
 export async function* correrAgente({
   supabase,
   mensajes,
+  modelo = MODELO,
   signal,
   alTerminar,
 }: {
   supabase: SupabaseClient;
   mensajes: Mensaje[];
+  // Solo los evals lo cambian, para comparar modelos.
+  modelo?: string;
   signal?: AbortSignal;
   alTerminar?: (uso: Uso) => void;
 }): AsyncGenerator<Exclude<Evento, { tipo: "fin" | "error" }>> {
@@ -91,7 +94,7 @@ export async function* correrAgente({
 
   const runner = new Anthropic().beta.messages.toolRunner(
     {
-      model: MODELO,
+      model: modelo,
       max_tokens: TOPES.tokensPorVuelta,
       max_iterations: TOPES.vueltas,
       output_config: { effort: "medium" },
@@ -106,6 +109,7 @@ export async function* correrAgente({
       system: INSTRUCCIONES,
       tools: Object.values(
         crearTools(supabase, {
+          modelo,
           signal,
           pedidos: mensajes
             .filter((m) => m.role === "user")

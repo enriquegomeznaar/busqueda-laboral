@@ -1,5 +1,6 @@
-// Qué modelo usa el agente. Para cambiarlo, se toca solo esta línea.
-export const MODELO = "claude-opus-5-6";
+// Qué modelo usa el agente. Para cambiarlo, se toca solo esta línea. Se eligió
+// Sonnet el día 8: en los evals rindió igual que Opus y costó casi la mitad.
+export const MODELO = "claude-sonnet-5-6";
 
 // Topes de cada pedido: evitan respuestas eternas y gastos inesperados.
 export const TOPES = {

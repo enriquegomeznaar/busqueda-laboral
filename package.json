@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:agente": "vitest run --config vitest.agente.config.mts --silent=false --reporter=verbose"
+    "test:agente": "vitest run --config vitest.agente.config.mts --silent=false --reporter=verbose",
+    "evals": "node evals/correr.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

@@ -2,13 +2,13 @@
 
 Web app para seguir una búsqueda laboral propia. Cargás avisos de trabajo y un agente de IA los compara con tu perfil, los puntúa, redacta la postulación y busca información de las empresas.
 
-> Estado: día 7 de 10. Funcionan el login, el perfil, los avisos y el **agente**: responde preguntas, puntúa avisos, cambia estados, guarda postulaciones y busca empresas en la web. Si un pedido es ambiguo, pregunta. No se postula ni manda mails por vos.
+> Estado: día 8 de 10. Funcionan el login, el perfil, los avisos y el **agente**: responde preguntas, puntúa avisos, cambia estados, guarda postulaciones y busca empresas en la web. Si un pedido es ambiguo, pregunta. No se postula ni manda mails por vos.
 
 ## Cómo está hecha
 
 - **Next.js** para el front y el back.
 - **Supabase** para la base de datos y el login.
-- **API de Claude** (Opus 5.6) para el agente. El modelo se cambia en una línea de `src/lib/agente/modelo.ts`.
+- **API de Claude** (Sonnet 5.6) para el agente. El modelo se cambia en una línea de `src/lib/agente/modelo.ts`.
 - **Vercel** para publicarla en una URL pública.
 
 ## Cómo correrla en tu compu
@@ -54,3 +54,20 @@ npm run test:agente
 ```
 
 Le hace preguntas al agente con el Claude real y muestra las respuestas, el tiempo y el costo. Va aparte porque **gasta saldo de la API**. Usa las mismas cuentas de prueba, y la cuenta B tiene que estar sin avisos ni perfil.
+
+```
+npm run evals
+```
+
+Toma examen al agente: 18 casos con datos inventados, un porcentaje de aprobación y el porqué de cada falla. También **gasta saldo de la API**, entre USD 0,35 y 0,60 por corrida. Los casos están en `evals/casos.ts`, y cada corrida queda guardada en `evals/resultados/`.
+- `npm run evals -- opus` corre los mismos casos con otro modelo (`opus` o `sonnet`).
+- `npm run evals -- control` comprueba que el corrector detecte respuestas malas.
+
+No corras dos de estos comandos a la vez: comparten las cuentas de prueba.
+
+| 3 corridas de cada uno (23/12/2026) | Aprobado | Costo del agente por corrida |
+|---|---|---|
+| Sonnet 5.6 (el que usa la app) | 89% | USD 0,28 |
+| Opus 5.6 | 85% | USD 0,53 |
+
+El costo no cuenta la primera corrida de cada modelo, que salió más cara.

@@ -3,30 +3,13 @@
 // Usan las cuentas de prueba de .env.test.local.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { correrAgente, type Uso } from "@/lib/agente/agente";
 import type { Mensaje } from "@/lib/agente/mensajes";
 import { MODELO } from "@/lib/agente/modelo";
 import { entrarCon, hayCuentas } from "../tests/cuentas";
+import { preguntar as correrPregunta } from "./ayuda";
 
 if (!process.env.ANTHROPIC_API_KEY) throw new Error("Falta ANTHROPIC_API_KEY en .env.local");
 if (!hayCuentas) throw new Error("Faltan las cuentas de prueba en .env.test.local");
-
-// Precio en USD por millón de tokens (platform.claude.com, 22/12/2026).
-const PRECIOS: Record<string, { entrada: number; escribir: number; leer: number; salida: number }> = {
-  "claude-opus-5-6": { entrada: 4, escribir: 5, leer: 0.2, salida: 20 },
-  "claude-sonnet-5-6": { entrada: 2, escribir: 2.5, leer: 0.1, salida: 10 },
-};
-function costo(u: Uso) {
-  const p = PRECIOS[MODELO];
-  if (!p) return NaN;
-  return (
-    u.busquedas * 0.01 +
-    (u.entrada * p.entrada +
-      u.cacheEscrito * p.escribir +
-      u.cacheLeido * p.leer +
-      u.salida * p.salida) / 1e6
-  );
-}
 
 const MARCA = "https://example.com/test-agente-real";
 const AVISOS = [
@@ -69,23 +52,12 @@ let b: SupabaseClient;
 let total = 0;
 
 async function preguntar(supabase: SupabaseClient, pregunta: string | Mensaje[]) {
-  let texto = "";
-  const cambios: string[] = [];
-  let gasto = 0;
-  const inicio = Date.now();
-  for await (const e of correrAgente({
-    supabase,
-    mensajes: typeof pregunta === "string" ? [{ role: "user", content: pregunta }] : pregunta,
-    alTerminar: (uso) => (gasto = costo(uso)),
-  })) {
-    if (e.tipo === "texto") texto += e.texto;
-    if (e.tipo === "cambio") cambios.push(e.texto);
-    if (e.tipo === "fuentes") texto += `\n\nFuentes:\n${e.fuentes.map((f) => `- ${f.titulo} ${f.url}`).join("\n")}`;
-  }
-  total += gasto;
-  const segundos = ((Date.now() - inicio) / 1000).toFixed(1);
-  const titulo = typeof pregunta === "string" ? pregunta : pregunta.at(-1)!.content;
-  console.log(`\n▶ ${titulo}\n${cambios.map((c) => `  ✓ ${c}\n`).join("")}${texto}\n[USD ${gasto.toFixed(4)} · ${segundos} s]`);
+  const r = await correrPregunta(supabase, pregunta);
+  total += r.gasto;
+  const texto = r.fuentes.length
+    ? `${r.texto}\n\nFuentes:\n${r.fuentes.map((f) => `- ${f.titulo} ${f.url}`).join("\n")}`
+    : r.texto;
+  console.log(`\n▶ ${r.pedido}\n${r.cambios.map((c) => `  ✓ ${c}\n`).join("")}${texto}\n[USD ${r.gasto.toFixed(4)} · ${r.segundos.toFixed(1)} s]`);
   return texto;
 }
 
