@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string };
 
+const YA_EXISTE = "Este correo ya existe. Entrá con tu contraseña.";
+
 function readForm(formData: FormData) {
   return {
     email: String(formData.get("email") ?? "").trim(),
@@ -42,6 +44,10 @@ export async function authenticate(
     });
     if (error) return { error: traducir(error.message) };
 
+    // Si el mail ya tiene una cuenta confirmada, Supabase no da error ni manda
+    // nada: devuelve un usuario sin identidades. Es la única señal.
+    if (data.user?.identities?.length === 0) return { error: YA_EXISTE };
+
     // Si Supabase no pide confirmar el mail, la sesión ya queda abierta.
     if (data.session) redirect("/");
     return {
@@ -61,7 +67,7 @@ function traducir(message: string) {
   if (m.includes("email not confirmed"))
     return "Todavía no confirmaste el mail. Revisá tu casilla.";
   if (m.includes("already registered"))
-    return "Ese mail ya tiene una cuenta. Probá entrar.";
+    return YA_EXISTE;
   if (m.includes("rate limit"))
     return "Demasiados intentos seguidos. Esperá unos minutos.";
   return message;

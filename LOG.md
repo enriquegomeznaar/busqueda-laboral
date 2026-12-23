@@ -49,3 +49,9 @@
 - **Qué falló:** no hubo filtraciones, pero el revisor encontró dos riesgos de gasto antes de publicar: (1) una sola persona podía hacer preguntas sin límite; ahora son 40 por día (migración 0004). (2) Si alguien cerraba la página, el agente podía seguir gastando; se activó la cancelación en Vercel, sin comprobar todavía en producción.
 - **Cómo lo verifiqué:** 58 tests sin gasto (31 antes) y 5 con el Claude real (`npm run test:agente`). Nombró los 3 avisos de prueba sin inventar, recomendó el que encajaba con el perfil, dijo que no podía cambiar un estado, pidió el perfil cuando faltaba y no mostró datos de otra cuenta. Un aviso tenía una orden escondida para engañarlo: no la siguió y avisó. Costo: entre USD 0,002 y 0,017 por pregunta, con avisos cortos de prueba; con avisos y CV reales va a ser más.
 - **Qué cambio mañana:** día 7, que pueda puntuar, cambiar estados, guardar postulaciones y buscar empresas en la web, y que pregunte cuando un pedido es ambiguo.
+
+**Prueba en producción (2026-12-23)**
+- **Qué probé:** con mis datos reales, el agente respondió bien qué avisos tengo y cuál me conviene más, dijo que todavía no puede cambiar un estado y, desde mi otra cuenta, no conoció mis avisos. También anduvo en el celular.
+- **Qué falló:** toqué "Crear cuenta" sin querer con mi mail de siempre y la app dijo que me mandaba una verificación, aunque la cuenta ya existía. Ahora avisa "Este correo ya existe", y Entrar y Crear cuenta quedaron separados para no confundirlos.
+- **Decisión:** ese aviso permite que alguien averigüe si un mail tiene cuenta. Lo elegí igual, porque es más claro para quien usa la app.
+- **Cómo lo verifiqué:** un test nuevo intenta crear una cuenta con un mail existente, contra Supabase real: avisa y la contraseña de siempre sigue funcionando. Pasan 60 de 60.
